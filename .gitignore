@@ -1,0 +1,20 @@
+# dependencies
+/node_modules
+
+# build
+/dist
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs / os
+npm-debug.log*
+.DS_Store
+
+# prisma
+/prisma/*.db
+/prisma/*.db-journal
+/generated/prisma

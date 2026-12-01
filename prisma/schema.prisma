@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RolUsuario {
+  ADMIN
+  MEDICO
+}
+
+enum Sexo {
+  M
+  F
+}
+
+enum FuenteAtencion {
+  HIS
+  MANUAL
+}
+
+model Establecimiento {
+  id        String   @id @default(uuid())
+  codigo    String?  @unique
+  nombre    String
+  red       String   @default("RED DE SALUD TRUJILLO")
+  utes      String?
+  distrito  String?
+  provincia String?
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  usuarios     Usuario[]
+  pacientes    Paciente[]
+  atenciones   Atencion[]
+  seguimientos SeguimientoDm2[]
+
+  @@map("establecimientos")
+}
+
+model Usuario {
+  id                String     @id @default(uuid())
+  usuario           String     @unique
+  passwordHash      String     @map("password_hash")
+  nombre            String
+  email             String?
+  rol               RolUsuario
+  activo            Boolean    @default(true)
+  establecimientoId String?    @map("establecimiento_id")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  establecimiento Establecimiento? @relation(fields: [establecimientoId], references: [id])
+  seguimientos    SeguimientoDm2[]
+
+  @@map("usuarios")
+}
+
+model Paciente {
+  id                String    @id @default(uuid())
+  tipoDocumento     String    @default("DNI") @map("tipo_documento")
+  numeroDocumento   String    @map("numero_documento")
+  apePaterno        String?   @map("ape_paterno")
+  apeMaterno        String?   @map("ape_materno")
+  nombres           String
+  sexo              Sexo?
+  fechaNacimiento   DateTime? @map("fecha_nacimiento") @db.Date
+  historiaClinica   String?   @map("historia_clinica")
+  seguro            String?
+  email             String?
+  telefono          String?
+  direccion         String?
+  distrito          String?
+  provincia         String?
+  proximoControl    DateTime? @map("proximo_control")
+  establecimientoId String?   @map("establecimiento_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  establecimiento Establecimiento? @relation(fields: [establecimientoId], references: [id])
+  atenciones      Atencion[]
+  seguimientos    SeguimientoDm2[]
+
+  @@unique([tipoDocumento, numeroDocumento])
+  @@index([historiaClinica])
+  @@index([nombres])
+  @@index([proximoControl])
+  @@map("pacientes")
+}
+
+model Atencion {
+  id                     String         @id @default(uuid())
+  pacienteId             String         @map("paciente_id")
+  establecimientoId      String         @map("establecimiento_id")
+  fechaAtencion          DateTime       @map("fecha_atencion")
+  tipoAtencion           String?        @map("tipo_atencion")
+  servicioEspecialidad   String?        @map("servicio_especialidad")
+  diagnosticoCodigo      String?        @map("diagnostico_codigo")
+  diagnosticoDescripcion String?        @map("diagnostico_descripcion")
+  profesional            String?
+  fuente                 FuenteAtencion @default(HIS)
+  createdAt              DateTime       @default(now()) @map("created_at")
+
+  paciente        Paciente        @relation(fields: [pacienteId], references: [id])
+  establecimiento Establecimiento @relation(fields: [establecimientoId], references: [id])
+
+  @@index([pacienteId, fechaAtencion])
+  @@index([establecimientoId, fechaAtencion])
+  @@map("atenciones")
+}
+
+model SeguimientoDm2 {
+  id                String   @id @default(uuid())
+  pacienteId        String   @map("paciente_id")
+  establecimientoId String   @map("establecimiento_id")
+  registradoPorId   String   @map("registrado_por_id")
+  fechaControl      DateTime @map("fecha_control") @db.Date
+  glucosaAyunas     Decimal? @map("glucosa_ayunas") @db.Decimal(6, 2)
+  glucosaPost       Decimal? @map("glucosa_postprandial") @db.Decimal(6, 2)
+  hba1c             Decimal? @map("hba1c") @db.Decimal(4, 2)
+  peso              Decimal? @db.Decimal(6, 2)
+  talla             Decimal? @db.Decimal(5, 2)
+  imc               Decimal? @db.Decimal(5, 2)
+  presionSistolica  Int?     @map("presion_sistolica")
+  presionDiastolica Int?     @map("presion_diastolica")
+  enMeta            Boolean? @map("en_meta")
+  observaciones     String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  paciente        Paciente        @relation(fields: [pacienteId], references: [id])
+  establecimiento Establecimiento @relation(fields: [establecimientoId], references: [id])
+  registradoPor   Usuario         @relation(fields: [registradoPorId], references: [id])
+
+  @@index([pacienteId, fechaControl])
+  @@index([establecimientoId, fechaControl])
+  @@map("seguimientos_dm2")
+}
